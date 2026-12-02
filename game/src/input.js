@@ -34,7 +34,9 @@ export function createInput(canvas) {
   let right = false;
   let actions = 0;
   let toolKey = null;
-  let click = null;
+  // Clicks queue up: two quick clicks before the next frame must both land,
+  // never overwrite each other.
+  const clicks = [];
   const mouse = { x: -1, y: -1, inside: false };
 
   function toField(event) {
@@ -85,7 +87,7 @@ export function createInput(canvas) {
   });
 
   canvas.addEventListener('pointerdown', (event) => {
-    click = toField(event);
+    clicks.push(toField(event));
   });
   canvas.addEventListener('pointermove', (event) => {
     const p = toField(event);
@@ -114,11 +116,9 @@ export function createInput(canvas) {
       toolKey = null;
       return key;
     },
-    /** A click since the last call, in logical field coordinates, else null. */
+    /** The next queued click, in logical field coordinates, else null. */
     takeClick() {
-      const c = click;
-      click = null;
-      return c;
+      return clicks.length > 0 ? clicks.shift() : null;
     },
     mouse,
   };

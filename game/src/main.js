@@ -264,9 +264,14 @@ function frame(now) {
   frame.last = now;
   time += dt;
 
-  // Input: steering, clicks, one-shot keys.
+  // Input: steering, queued clicks, one-shot keys.
   const steer = input.steer();
-  const click = input.takeClick();
+  const clicks = [];
+  let queuedClick = input.takeClick();
+  while (queuedClick !== null) {
+    clicks.push(queuedClick);
+    queuedClick = input.takeClick();
+  }
   const actions = input.takeActions();
   const toolKey = input.takeToolKey();
 
@@ -274,10 +279,10 @@ function frame(now) {
     // Frozen frame for the screenshot: sway and bees still breathe, but the
     // day never turns and no input is answered.
   } else if (screen === SCREEN_TITLE) {
-    if (click) handleClick(click);
+    for (const queued of clicks) handleClick(queued);
     if (actions & ACTION_USE) startGame();
   } else if (screen === SCREEN_FESTIVAL) {
-    if (click) handleClick(click);
+    for (const queued of clicks) handleClick(queued);
     if (actions & ACTION_USE) startGame();
   } else {
     if (actions & ACTION_MUTE) {
@@ -286,7 +291,7 @@ function frame(now) {
     }
     if (actions & ACTION_HELP) showHelp = !showHelp;
     if (actions & ACTION_PAUSE) paused = !paused;
-    if (click) handleClick(click);
+    for (const queued of clicks) handleClick(queued);
     if (toolKey === 'Digit1') world.state.tool = TOOL_SEEDS;
     if (toolKey === 'Digit2') world.state.tool = TOOL_CAN;
     if (toolKey === 'Digit3') world.state.tool = TOOL_TROWEL;
@@ -398,5 +403,8 @@ if (shotName) {
 } else {
   world.reset();
 }
+
+// Debug handle for play-testing (read-only state inspection from the console).
+window.__dewdrop = world;
 
 requestAnimationFrame(frame);
